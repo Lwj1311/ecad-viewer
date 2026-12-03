@@ -19,6 +19,7 @@
         "test": "npm run test --workspaces --if-present",
         "build:libs": "npm run build --workspace=@huaqiu/kicad-sexpr-parser && npm run build --workspace=@huaqiu/ecad-renderer",
         "build:lite": "npm run build --workspace=ecad-viewer-lite",
-        "dev:lite": "npm run dev --workspace=ecad-viewer-lite"
+        "dev:lite": "npm run dev --workspace=ecad-viewer-lite",
+        "start:lite": "npm run start --workspace=ecad-viewer-lite --"
     }
 }

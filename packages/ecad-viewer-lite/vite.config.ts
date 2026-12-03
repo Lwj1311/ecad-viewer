@@ -5,7 +5,15 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import http from 'node:http'
 
+import { createApiHandler } from './server/fs-api.ts'
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+/** 开发期可浏览的两个目录，挂成两个虚拟前缀，供工程选择器逐层浏览 */
+const API_MOUNTS = [
+  { prefix: '/test-demos', dir: path.resolve(__dirname, '../kicad-parser/tests/demos') },
+  { prefix: '/demos', dir: path.resolve(__dirname, '../ecad-viewer-app/static/demos') },
+]
 
 // 多个 demo 目录映射
 // /demos/*         → ecad-viewer-app/static/demos/*
@@ -96,8 +104,48 @@ function devKicadPlugin() {
   }
 }
 
+/**
+ * 同一套只读文件 API 同时挂到 dev server 和 preview server 上，
+ * 保证 `npm run dev` / `vite preview` / 独立 Node 服务三者行为一致。
+ */
+function fsApiPlugin() {
+  const handle = createApiHandler({ mounts: API_MOUNTS })
+
+  type Middlewares = {
+    use: (
+      fn: (req: http.IncomingMessage, res: http.ServerResponse, next: () => void) => void,
+    ) => void
+  }
+
+  const attach = (middlewares: Middlewares) => {
+    middlewares.use((req, res, next) => {
+      void handle(req, res)
+        .then((handled) => {
+          if (!handled) next()
+        })
+        .catch((err: unknown) => {
+          if (!res.headersSent) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          }
+          res.end(`api error: ${(err as Error).message}`)
+        })
+    })
+  }
+
+  return {
+    name: 'ecad-lite-fs-api',
+    configureServer(server: { middlewares: Middlewares }) {
+      attach(server.middlewares)
+    },
+    configurePreviewServer(server: { middlewares: Middlewares }) {
+      attach(server.middlewares)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), devKicadPlugin()],
+  plugins: [react(), devKicadPlugin(), fsApiPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

@@ -188,6 +188,8 @@ export async function buildKicadProject(entryUrl: string): Promise<LoadedKicadPr
   // === 4. 初始加载 ===
   const schematics = new Map<string, schematicProto.I_KicadSch>()
   const pcbs = new Map<string, boardProto.I_KicadPCB>()
+  /** 入口文件本身的加载失败要抛出去，别被“0 个文件”的兜底文案吃掉 */
+  let entry_error: Error | null = null
 
   await Promise.all([
     ...schUrls.map(async (url) => {
@@ -195,6 +197,7 @@ export async function buildKicadProject(entryUrl: string): Promise<LoadedKicadPr
         const text = await loadFileText(url)
         schematics.set(url, new SchematicParser().parse(text))
       } catch (e) {
+        if (url === entryUrl) entry_error = e as Error
         console.warn(`[kicad-project] skip schematic ${url}:`, (e as Error).message)
       }
     }),
@@ -203,10 +206,16 @@ export async function buildKicadProject(entryUrl: string): Promise<LoadedKicadPr
         const text = await loadFileText(url)
         pcbs.set(url, new BoardParser().parse(text))
       } catch (e) {
+        if (url === entryUrl) entry_error = e as Error
         console.warn(`[kicad-project] skip PCB ${url}:`, (e as Error).message)
       }
     }),
   ])
+
+  const entry_loaded = entryKind === 'schematic' ? schematics.has(entryUrl) : pcbs.has(entryUrl)
+  if (!entry_loaded) {
+    throw entry_error ?? new Error(`入口文件未能解析: ${entryUrl}`)
+  }
 
   // === 5. 递归发现并加载 sheetfile 引用的子文件（关键！） ===
   const discovered = await discoverAndLoadSheets(schematics, projectDir)

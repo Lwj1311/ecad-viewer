@@ -10,6 +10,9 @@ await build({
     platform: "browser",
     target: "es2022",
     sourcemap: true,
+    // Keep runtime class names: visitor dispatch is keyed on constructor.name
+    // (e.g. `visit` + "Pad"), so a collapsed `class _Pad` breaks item dispatch.
+    keepNames: true,
     loader: { ".glsl": "text", ".css": "text", ".svg": "text", ".kicad_wks": "text", ".js": "ts" },
     // The renderer uses the parser's POD interfaces at its public boundary.
     external: ["@huaqiu/kicad-sexpr-parser"],

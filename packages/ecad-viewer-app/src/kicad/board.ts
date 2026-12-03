@@ -1112,7 +1112,12 @@ export class Footprint implements BoardNode {
                     continue;
                 }
 
-                bbox = BBox.combine([bbox, item.bbox.transform(matrix)]);
+                // Pad.bbox already carries the footprint transform (see
+                // Pad#bbox, which applies the parent's at/rotation); applying
+                // `matrix` again would double-transform it.
+                const child_bbox =
+                    item instanceof Pad ? item.bbox : item.bbox.transform(matrix);
+                bbox = BBox.combine([bbox, child_bbox]);
             }
 
             bbox.context = this;

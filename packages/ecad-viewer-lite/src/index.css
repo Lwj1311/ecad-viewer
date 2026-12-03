@@ -1,0 +1,290 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* 让浏览器原生控件（滚动条、输入框、range）按深色绘制，
+   否则 Windows 下 Nets 列表的滚动条是白色，和面板底色打架 */
+:root {
+  color-scheme: dark;
+}
+
+/* ===== 滚动条：细、半透明，融进深色面板 ===== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ===== 主题色板：石墨蓝灰，和 PCB 深色画布、原理图浅色图纸都能压住 ===== */
+
+:root {
+  /* 面板底色不用整块竖向深色渐变，改成“平底色 + 两团模糊光晕”：
+     底色保持一块统一的石墨蓝，层次全靠左上冷蓝和底部青色两团光撑起来，
+     这样面板不会从亮到暗一路沉下去，和背景的过渡也更平 */
+  --panel-base: #262e3a;
+  --panel-bg: var(--panel-glow-left), var(--panel-base);
+  /* 双色光晕：左上冷蓝（主）+ 底部一点青色，避免整块面板只有一种色相的单调感。
+     都用绝对尺寸（px）而不是百分比：左右面板宽度不同，用百分比会让两边“变色频率”不一样 */
+  --panel-glow-left:
+    radial-gradient(
+      420px 380px at 0% 0%,
+      rgba(91, 155, 213, 0.3) 0%,
+      rgba(91, 155, 213, 0.11) 54%,
+      rgba(91, 155, 213, 0) 100%
+    ),
+    radial-gradient(
+      340px 320px at 14% 100%,
+      rgba(83, 189, 189, 0.14) 0%,
+      rgba(83, 189, 189, 0.045) 55%,
+      rgba(83, 189, 189, 0) 100%
+    );
+  --panel-glow-right:
+    radial-gradient(
+      420px 380px at 100% 0%,
+      rgba(91, 155, 213, 0.3) 0%,
+      rgba(91, 155, 213, 0.11) 54%,
+      rgba(91, 155, 213, 0) 100%
+    ),
+    radial-gradient(
+      340px 320px at 86% 100%,
+      rgba(83, 189, 189, 0.14) 0%,
+      rgba(83, 189, 189, 0.045) 55%,
+      rgba(83, 189, 189, 0) 100%
+    );
+  --panel-edge: #3a4250;
+  --panel-line: rgba(255, 255, 255, 0.07);
+  --panel-line-strong: rgba(255, 255, 255, 0.14);
+  --panel-text: #e3e8f0;
+  --panel-text-dim: #9aa6b8;
+  --panel-text-faint: #6f7b8d;
+  --panel-accent: #5b9bd5;
+  /* 属性栏里的小浮层（如 uuid 完整值卡片），比面板底色更实一点以便压住内容 */
+  --panel-popover-bg: #1b202a;
+  /* 吸顶的分组标题底色：比面板底色亮一点点，不再是一条压暗的色带；
+     半透明 + blur 用来压住滚上去的行 */
+  --panel-section-bg: rgba(58, 70, 86, 0.82);
+  --app-bg: #151922;
+  /* 左右两侧面板统一字号 / 字族，保持一致观感 */
+  --panel-font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --panel-font-size: 12px;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--app-bg);
+  color: #eee;
+}
+
+/* ===== 侧边栏底纹 ===== */
+
+/* 渐变只画在外层容器上，折叠条 / 面板 / 拖拽条都是透明的，
+   这样整块侧栏共用一条渐变，不会在交界处重新起一段而出现割裂。
+   面板直接贴住窗口边，只有朝画布的一侧用一条 1px 亮线分界，
+   不做圆角、不做浮起阴影——层级越少越干净 */
+.side-panel-group {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-self: stretch;
+  flex-shrink: 0;
+  background: var(--panel-glow-left), var(--panel-base);
+  overflow: hidden;
+  border-right: 1px solid var(--panel-line-strong);
+}
+
+/* 极淡的噪点纹理：纯色渐变的塑料感主要来自“过于均匀”，
+   铺一层 3~5% 的噪点会让表面像有材质。pointer-events:none 保证不影响点击 */
+.side-panel-group::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
+
+.side-panel-group--right {
+  background: var(--panel-glow-right), var(--panel-base);
+  border-right: none;
+  border-left: 1px solid var(--panel-line-strong);
+}
+
+/* 属性行 hover 反馈：没有网格线以后靠这个提示当前行 */
+.prop-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* 层次树行 hover */
+.tree-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* 选中的树节点：左侧一条强调色竖条，比整行铺色更收敛 */
+.tree-row[data-active='true'] {
+  background: rgba(91, 155, 213, 0.16);
+  box-shadow: inset 2px 0 0 var(--panel-accent);
+}
+
+.side-panel {
+  background: transparent;
+  color: var(--panel-text);
+}
+
+.side-panel--left,
+.side-panel--right {
+  border: none;
+}
+
+/* 折叠按钮条 */
+/* ===== 侧栏开关悬浮球 ===== */
+
+.panel-ball {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(28, 35, 46, 0.88);
+  color: #c6d4e4;
+  font-family: var(--panel-font-family);
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  touch-action: none;
+  user-select: none;
+  opacity: 0.85;
+  transition: opacity 120ms ease, background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.panel-ball:hover {
+  opacity: 1;
+  background: rgba(46, 58, 74, 0.95);
+  border-color: var(--panel-accent);
+  color: #eaf2fb;
+}
+
+.panel-ball:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--panel-accent);
+  outline-offset: 2px;
+}
+
+/* ===== 侧边栏拖拽条 ===== */
+
+.panel-resize-handle {
+  position: relative;
+  flex: 0 0 6px;
+  width: 6px;
+  align-self: stretch;
+  background: transparent;
+  cursor: col-resize;
+  outline: none;
+  /* 触屏上避免拖拽被浏览器当成滚动 */
+  touch-action: none;
+}
+
+.panel-resize-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.panel-resize-handle:hover::after,
+.panel-resize-handle:focus-visible::after,
+.panel-resize-handle[data-dragging='true']::after {
+  background: var(--panel-accent);
+}
+
+/* ===== PCB 左侧 Layers/Objects/Nets 面板（对齐原 ecad-viewer-app 的列表项样式） ===== */
+
+.pcb-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 6px 2px 6px;
+  font-size: 12px;
+  color: var(--panel-text-faint);
+  cursor: pointer;
+  user-select: none;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.pcb-panel-row[data-visible='true'] {
+  color: #c3ccda;
+}
+
+.pcb-panel-row[data-active='true'] {
+  background: rgba(91, 155, 213, 0.22);
+  color: #eaf2fb;
+}
+
+.pcb-panel-row:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #e8eef6;
+}
+
+.pcb-panel-swatch {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 1px;
+}
+
+.pcb-panel-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pcb-panel-range {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  accent-color: #3a75ad;
+  cursor: pointer;
+}
+

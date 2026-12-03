@@ -1,0 +1,28 @@
+{
+  "name": "ecad-viewer-lite",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:libs": "npm run build --workspace=@huaqiu/kicad-sexpr-parser && npm run build --workspace=@huaqiu/ecad-renderer",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@huaqiu/kicad-sexpr-parser": "file:../kicad-parser",
+    "@huaqiu/ecad-renderer": "file:../ecad-renderer"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { KicadCanvas } from '@/components/KicadCanvas.tsx'
+import { HomeButton } from '@/components/HomeButton.tsx'
 import { PanelResizeHandle, usePanelWidth } from '@/components/PanelResizeHandle.tsx'
 import { PanelToggleBall } from '@/components/PanelToggleBall.tsx'
 import { PropertiesPanel, describePcbItem } from '@/components/PropertiesPanel.tsx'
@@ -9,6 +10,8 @@ import type { LoadedKicadProject } from '@/utils/kicad-project.ts'
 
 interface PcbPageProps {
   project: LoadedKicadProject
+  /** 返回工程选择器 */
+  on_home: () => void
 }
 
 /** 重叠命中的候选列表（对应原项目 selection-pop-menu） */
@@ -17,7 +20,7 @@ interface MultiSelection {
   pos: { x: number; y: number }
 }
 
-export function PcbPage({ project }: PcbPageProps) {
+export function PcbPage({ project, on_home }: PcbPageProps) {
   const [selectedItem, setSelectedItem] = useState<unknown>(null)
   const [viewer, setViewer] = useState<BoardViewerLike | null>(null)
   const [multi, setMulti] = useState<MultiSelection | null>(null)
@@ -99,6 +102,8 @@ export function PcbPage({ project }: PcbPageProps) {
           onReady={handleReady}
           onMultiSelect={handleMultiSelect}
         />
+        {/* 浮在画布左上角：不受左右面板折叠影响，永远可见 */}
+        <HomeButton on_home={on_home} />
       </div>
 
       {/* 右侧整块（拖拽条 + 折叠条 + 属性面板）共用一个渐变底色 */}

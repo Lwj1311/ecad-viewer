@@ -38,6 +38,13 @@ export default function App() {
   const [state, set_state] = useState<LoadState>({ kind: 'picker' })
   const [recent, set_recent] = useState<string | null>(() => read_recent())
 
+  /** 回到工程选择器：清掉地址栏的 ?file=，再把状态切回 picker。
+   *  渲染页的返回按钮、错误页的「重选工程」共用这一处，避免两套逻辑走歪。 */
+  const go_home = useCallback(() => {
+    sync_url(null)
+    set_state({ kind: 'picker' })
+  }, [])
+
   const open = useCallback((entry: string) => {
     set_state({ kind: 'loading', entry })
     buildKicadProject(entry)
@@ -76,19 +83,16 @@ export default function App() {
         message={state.error}
         entry={state.entry}
         on_retry={state.entry ? () => open(state.entry!) : undefined}
-        on_pick={() => {
-          sync_url(null)
-          set_state({ kind: 'picker' })
-        }}
+        on_pick={go_home}
       />
     )
   }
 
   const { project } = state
   if (project.entryKind === 'schematic') {
-    return <SchematicPage project={project} />
+    return <SchematicPage project={project} on_home={go_home} />
   }
-  return <PcbPage project={project} />
+  return <PcbPage project={project} on_home={go_home} />
 }
 
 function LoadingScreen({ message }: { message: string }) {

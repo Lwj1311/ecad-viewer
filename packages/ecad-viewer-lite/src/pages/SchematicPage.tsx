@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { HierarchyTree } from '@/components/HierarchyTree.tsx'
+import { HomeButton } from '@/components/HomeButton.tsx'
 import { KicadCanvas } from '@/components/KicadCanvas.tsx'
 import { PanelResizeHandle, usePanelWidth } from '@/components/PanelResizeHandle.tsx'
 import { PanelToggleBall } from '@/components/PanelToggleBall.tsx'
@@ -11,9 +12,11 @@ import type { schematicProto } from '@huaqiu/kicad-sexpr-parser'
 
 interface SchematicPageProps {
   project: LoadedKicadProject
+  /** 返回工程选择器 */
+  on_home: () => void
 }
 
-export function SchematicPage({ project }: SchematicPageProps) {
+export function SchematicPage({ project, on_home }: SchematicPageProps) {
   const hierarchy = useMemo(() => buildHierarchy(project), [project])
 
   const rootNode = hierarchy[0]
@@ -128,6 +131,8 @@ export function SchematicPage({ project }: SchematicPageProps) {
           onSelect={handleCanvasSelect}
           onSheetChange={handleSheetChange}
         />
+        {/* 浮在画布左上角：不受左右面板折叠影响，永远可见 */}
+        <HomeButton on_home={on_home} />
       </div>
 
       {/* 右侧整块（拖拽条 + 折叠条 + 属性面板）共用一个渐变底色 */}

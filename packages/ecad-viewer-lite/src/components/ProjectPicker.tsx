@@ -91,7 +91,7 @@ export function ProjectPicker({ on_open, recent, initial_dir = '/' }: ProjectPic
 
         <nav className="picker-crumbs">
           <button type="button" className="picker-crumb" onClick={() => set_dir('/')}>
-            root
+            Home
           </button>
           {segments.map((seg, index) => {
             const target = `/${segments.slice(0, index + 1).join('/')}`

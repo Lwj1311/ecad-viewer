@@ -12,13 +12,13 @@
 export interface HomeButtonProps {
   /** 点击后回到工程选择器 */
   on_home: () => void
-  /** 按钮上的文字，默认 Projects */
+  /** 按钮上的文字，默认 Home */
   label?: string
   /** 悬停提示，默认根据 label 生成 */
   title?: string
 }
 
-export function HomeButton({ on_home, label = 'Projects', title }: HomeButtonProps) {
+export function HomeButton({ on_home, label = 'Home', title }: HomeButtonProps) {
   const stop = (event: React.SyntheticEvent) => {
     event.stopPropagation()
   }
@@ -27,8 +27,8 @@ export function HomeButton({ on_home, label = 'Projects', title }: HomeButtonPro
     <button
       type="button"
       className="home-button"
-      title={title ?? `Back to project list（${label}）`}
-      aria-label={title ?? 'Back to project list'}
+      title={title ?? 'Back to file browser'}
+      aria-label={title ?? 'Back to file browser'}
       onPointerDown={stop}
       onPointerUp={stop}
       onMouseDown={stop}
